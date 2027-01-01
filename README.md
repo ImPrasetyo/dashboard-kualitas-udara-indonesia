@@ -2,7 +2,7 @@
 
 > Dashboard visualisasi data interaktif berbasis web untuk memantau kualitas udara (US AQI, PM2.5, PM10, dan gas polutan) secara real-time di 10 kota besar Indonesia menggunakan data dari Open-Meteo Air Quality API (Copernicus CAMS).
 
-🌐 **Demo:** https://nama-kelompok.vercel.app *(perbarui dengan URL live setelah deploy ke Vercel)*  
+🌐 **Demo:** https://dashboard-kualitas-udara-indonesia.vercel.app/  
 📄 **Dokumentasi Dataset:** Lihat penjelasan lengkap dataset di [README_DATASET.md](./README_DATASET.md)
 
 ---
