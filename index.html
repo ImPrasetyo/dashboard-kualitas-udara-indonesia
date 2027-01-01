@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Kualitas Udara Kota Besar Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar fade-in" style="--delay: 0ms;">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+          </svg>
+        </div>
+        <div>
+          <h1>Kualitas Udara Indonesia</h1>
+          <p class="subtitle">Pemantauan Real-Time US AQI &amp; Polutan di 10 Kota Besar</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="citySelect">Pilih Kota Detail</label>
+          <select id="citySelect" aria-label="Pilih kota untuk grafik detail"></select>
+        </div>
+        <div class="control-group">
+          <label for="metricSelect">Metrik Perbandingan</label>
+          <select id="metricSelect" aria-label="Pilih metrik perbandingan kota">
+            <option value="us_aqi">US AQI (Indeks)</option>
+            <option value="pm2_5">PM2.5 (µg/m³)</option>
+            <option value="pm10">PM10 (µg/m³)</option>
+          </select>
+        </div>
+        <button id="refreshBtn" class="btn-refresh" type="button" title="Muat ulang data terbaru">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Status / Loading Banner -->
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Meta Info Bar -->
+    <div class="meta-bar fade-in" style="--delay: 60ms;">
+      <div class="meta-pill">
+        <span class="live-dot"></span>
+        <span>Data Live API: <strong>Open-Meteo Air Quality (Copernicus CAMS)</strong></span>
+      </div>
+      <div class="meta-updated" id="lastUpdated">Memuat data terbaru...</div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid fade-in" style="--delay: 120ms;" aria-label="Ringkasan Indikator Utama">
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Rata-rata US AQI (10 Kota)</span>
+          <span id="kpiAvgAqiBadge" class="badge badge-neutral">Memuat</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiAvgAqi" class="kpi-value">0</span>
+          <span class="kpi-unit">US AQI</span>
+        </div>
+        <p class="kpi-desc">Rata-rata indeks kualitas udara saat ini</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Kota Paling Berpolusi</span>
+          <span id="kpiWorstBadge" class="badge badge-neutral">-</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiWorstAqi" class="kpi-value">0</span>
+          <span id="kpiWorstCity" class="kpi-city">-</span>
+        </div>
+        <p class="kpi-desc">Skor US AQI tertinggi di antara 10 kota</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Kota Udara Terbersih</span>
+          <span id="kpiBestBadge" class="badge badge-neutral">-</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiBestAqi" class="kpi-value">0</span>
+          <span id="kpiBestCity" class="kpi-city">-</span>
+        </div>
+        <p class="kpi-desc">Skor US AQI terendah di antara 10 kota</p>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Rata-rata PM2.5 Nasional</span>
+          <span class="badge badge-info">Partikel Halus</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiAvgPm25" class="kpi-value">0</span>
+          <span class="kpi-unit">µg/m³</span>
+        </div>
+        <p class="kpi-desc">Ambang batas harian WHO: 15 µg/m³</p>
+      </article>
+    </section>
+
+    <!-- Dynamic Insight Box -->
+    <section class="insight-box fade-in" style="--delay: 180ms;" aria-label="Ringkasan Insight Otomatis">
+      <div class="insight-icon" aria-hidden="true">💡</div>
+      <div>
+        <h2>Insight Otomatis Saat Ini</h2>
+        <p id="insightText">Sedang menganalisis data kualitas udara dari 10 kota besar Indonesia...</p>
+      </div>
+    </section>
+
+    <!-- Row 1: Bar Chart + Doughnut Chart -->
+    <section class="charts-grid-top fade-in" style="--delay: 240ms;">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2 id="barChartTitle">Perbandingan US AQI di 10 Kota Besar</h2>
+            <p class="card-subtitle">Klik batang kota untuk melihat tren detailnya di bawah</p>
+          </div>
+          <div class="aqi-legend-mini">
+            <span><i style="background:#10b981"></i>Baik (≤50)</span>
+            <span><i style="background:#f59e0b"></i>Sedang (51–100)</span>
+            <span><i style="background:#f97316"></i>Sensitif (101–150)</span>
+            <span><i style="background:#ef4444"></i>Tidak Sehat (&gt;150)</span>
+          </div>
+        </div>
+        <div class="chart-wrap chart-wrap-tall">
+          <canvas id="barChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Distribusi Status Udara</h2>
+            <p class="card-subtitle">Proporsi kategori US AQI dari 10 kota</p>
+          </div>
+        </div>
+        <div class="chart-wrap chart-wrap-tall">
+          <canvas id="doughnutChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Selected City Pollutant Strip -->
+    <section class="card city-detail-strip fade-in" style="--delay: 300ms;" aria-label="Detail Polutan Kota Terpilih">
+      <div class="strip-header">
+        <div>
+          <span class="strip-eyebrow">Detail Polutan Real-Time</span>
+          <h2 id="selectedCityName">Jakarta</h2>
+        </div>
+        <span id="selectedCityBadge" class="badge badge-neutral">Memuat</span>
+      </div>
+      <div class="pollutant-grid">
+        <div class="pollutant-item">
+          <span class="pol-name">PM2.5</span>
+          <strong id="detailPm25">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+        <div class="pollutant-item">
+          <span class="pol-name">PM10</span>
+          <strong id="detailPm10">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+        <div class="pollutant-item">
+          <span class="pol-name">NO₂</span>
+          <strong id="detailNo2">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+        <div class="pollutant-item">
+          <span class="pol-name">Ozon (O₃)</span>
+          <strong id="detailO3">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+        <div class="pollutant-item">
+          <span class="pol-name">SO₂</span>
+          <strong id="detailSo2">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+        <div class="pollutant-item">
+          <span class="pol-name">CO</span>
+          <strong id="detailCo">-</strong>
+          <span class="pol-unit">µg/m³</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Line Chart + Scatter Plot -->
+    <section class="charts-grid-bottom fade-in" style="--delay: 360ms;">
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Tren PM2.5 &amp; PM10 (5 Hari Terakhir) — <span id="lineChartCityLabel">Jakarta</span></h2>
+            <p class="card-subtitle">Klik legend di atas grafik untuk sembunyikan/tampilkan series</p>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Korelasi PM2.5 vs PM10 — <span id="scatterChartCityLabel">Jakarta</span></h2>
+            <p class="card-subtitle">Hubungan dua variabel partikulat per jam (Koefisien r = <strong id="scatterCorrValue">-</strong>)</p>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="scatterChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Interactive Summary Table -->
+    <section class="card table-card fade-in" style="--delay: 420ms;">
+      <div class="card-header">
+        <div>
+          <h2>Tabel Ringkasan 10 Kota Besar Indonesia</h2>
+          <p class="card-subtitle">Klik baris kota untuk menampilkan tren dan detail polutannya</p>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Kota</th>
+              <th>Wilayah</th>
+              <th>US AQI</th>
+              <th>Status</th>
+              <th>PM2.5 (µg/m³)</th>
+              <th>PM10 (µg/m³)</th>
+              <th>NO₂ (µg/m³)</th>
+              <th>O₃ (µg/m³)</th>
+            </tr>
+          </thead>
+          <tbody id="cityTableBody">
+            <tr>
+              <td colspan="8" class="table-loading">Memuat data 10 kota...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <h3>Sumber Data Resmi</h3>
+        <p>
+          Dataset kualitas udara real-time &amp; historis diambil langsung dari
+          <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener noreferrer">
+            Open-Meteo Air Quality API
+          </a>
+          (<code>https://air-quality-api.open-meteo.com/v1/air-quality</code>),
+          bersumber dari <strong>Copernicus Atmosphere Monitoring Service (CAMS)</strong> di bawah lisensi CC BY 4.0.
+        </p>
+      </div>
+      <div class="footer-team">
+        <h3>Proyek Akhir — CAK4XBB3 Visualisasi Data</h3>
+        <p>Fakultas Informatika · Telkom University</p>
+        <ul>
+          <li>Imam Prasetyo Suherman (1203230043)</li>
+          <li>Rio Firman Raharja (1203230001)</li>
+          <li>Muhammad Afzal (1203230039)</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
